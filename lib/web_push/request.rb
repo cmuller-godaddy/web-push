@@ -87,7 +87,7 @@ module WebPush
     end
 
     def jwt_header_fields
-      { "typ": "JWT", "alg": "ES256" }
+      { 'typ' => 'JWT' }
     end
 
     def audience

@@ -49,7 +49,7 @@ describe WebPush::Request do
         exp: time.to_i + 12 * 60 * 60,
         sub: 'mailto:sender@example.com'
       }
-      jwt_header_fields = { "typ": "JWT", "alg": "ES256" }
+      jwt_header_fields = { 'typ' => 'JWT' }
 
       vapid_key = WebPush::VapidKey.from_keys(vapid_public_key, vapid_private_key)
       expect(Time).to receive(:now).and_return(time)
@@ -60,6 +60,20 @@ describe WebPush::Request do
       header = request.build_vapid_header
 
       expect(header).to eq("vapid t=jwt.encoded.payload,k=#{vapid_public_key.delete('=')}")
+    end
+
+    it 'generates JWT without duplicate alg key in header' do
+      request = build_request
+      header = request.build_vapid_header
+
+      jwt_token = header.match(/t=([^,]+)/)[1]
+      header_segment = jwt_token.split('.').first
+      # Add padding if needed for base64 decoding
+      header_segment += '=' * (4 - header_segment.length % 4) if header_segment.length % 4 != 0
+      header_json = Base64.urlsafe_decode64(header_segment)
+
+      # Verify no duplicate keys by checking the JSON string only contains one "alg"
+      expect(header_json.scan('"alg"').count).to eq(1)
     end
 
     it 'supports PEM format' do
